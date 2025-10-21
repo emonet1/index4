@@ -64,7 +64,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/heatmap.js/2.0.0/heatmap.min.js"></script>
     <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <!-- MODIFICATION: 引入 SheetJS 库用于生成 Excel 文件 -->
+    <!-- 新增：引入 SheetJS 库用于生成 Excel 文件 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         body { margin: 0; padding: 0; font-family: Arial, sans-serif; background: #f0f0f0; }
@@ -242,7 +242,7 @@
             <div class="video-container">
                 <video
                     id="eyeTrackingVideoPlayer"
-                    src="https://res.cloudinary.com/ddp3tohxk/video/upload/v1760186510/%E5%8F%8C%E4%BD%8E_mdr11q.mp4"
+                    src="https://res.cloudinary.com/ddp3tohxk/video/upload/v1760346432/%E5%8F%8C%E9%AB%98_a6545s.mp4"
                     width="100%"
                     crossorigin="anonymous"
                     preload="auto"
@@ -424,16 +424,7 @@
             }
         }
         async function forceSaveData() {
-            // 在最终保存流程中，即使isTracking为false也要执行
-            if (!isTracking && !isVideoExperimentActive) {
-                 const shouldSave = await swal({
-                    title: '确认强制保存',
-                    text: '追踪已停止，您确定要保存内存中剩余的数据吗？',
-                    icon: 'warning',
-                    buttons: ["取消", "是的，保存"],
-                 });
-                 if (!shouldSave) return;
-            }
+            if (!isTracking) return swal('提示', '请先启动眼动追踪。', 'info');
             await saveEyeTrackingData(true);
         }
 
@@ -507,7 +498,6 @@
                     try {
                         debug('开始最终数据保存流程...');
                         // 1. 强制将内存中剩余的最后一部分数据保存到Firebase
-                        // 注意：此时 isTracking 是 false, 所以需要修改 forceSaveData 逻辑或直接调用 saveEyeTrackingData
                         await saveEyeTrackingData(true);
                         debug('最终Firebase数据保存完成。');
 
@@ -540,6 +530,7 @@
             // ==================== 核心修改部分 (END) ===============================
             // =======================================================================
 
+
             videoPlayer.addEventListener('seeking', (e) => {
                 if (isVideoExperimentActive) {
                     e.preventDefault();
@@ -555,7 +546,7 @@
         }
 
         // ===========================================
-        // MODIFICATION: 修改热力图保存/查看功能
+        // 新增功能：在测试端保存所有热力图
         // ===========================================
         function saveAllHeatmaps() {
             debug(`开始保存所有热力图，共 ${eyeTrackingData.heatmapSnapshots.length} 张`);
@@ -1275,8 +1266,8 @@
                 }
 
                 const imageDataUrl = screenshotCanvas.toDataURL('image/png', 0.95);
-                const cloudName = 'dv038sw9u';
-                const uploadPreset = '品牌直播间1';
+                const cloudName = 'ddp3tohxk';
+                const uploadPreset = 'index1';
                 const url = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
 
                 const heatmapFileName = `${studentId}_${studentName}_${currentVideoTime.toFixed(2)}s_热力图_${allTimeGazePoints.length}点`;
@@ -1444,8 +1435,6 @@
             debug('开始将视频实验数据保存到本地Excel文件。');
 
             // 1. 过滤数据：只包括 isVideoActive 为 true 且有有效视频时间戳的记录。
-            // 由于在视频结束后 isVideoExperimentActive 会变为 false, 但旧数据点中的 isVideoActive 标志仍然是 true,
-            // 因此这里的过滤逻辑依然有效。
             const videoGazePoints = sessionGazePoints.filter(p => p.isVideoActive && p.videoTimestamp !== null);
             const videoSaccades = sessionSaccades.filter(s => s.isVideoActive && s.startVideoTimestamp !== null);
             const videoFixations = sessionFixations.filter(f => f.isVideoActive && f.videoTimestamp !== null);
